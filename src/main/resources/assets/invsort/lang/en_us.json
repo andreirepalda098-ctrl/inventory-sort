@@ -1,5 +1,6 @@
 {
   "key.invsort.sort": "Sort inventory or chest",
-  "key.invsort.move_matching": "Move matching items to chest",
+  "key.invsort.move_matching": "Smart move (mouse on inventory = put, on chest = take; Shift = hotbar too, Ctrl = same item)",
+  "key.invsort.drop": "Smart drop (same rules as smart move)",
   "key.invsort.hub": "Open Inventory Sort hub"
 }

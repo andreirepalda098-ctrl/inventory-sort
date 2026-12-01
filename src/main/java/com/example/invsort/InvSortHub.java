@@ -7,11 +7,11 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
-/** The Inventory Sort hub: sort order, auto-refill, button visibility and all three binds in one place. */
+/** The Inventory Sort hub: sort order, auto-refill, buttons, mouse tweaks and all four binds in one place. */
 public class InvSortHub extends Screen {
     private final Screen parent; // the screen to go back to, or null when opened in game
     private KeyMapping capturing;
-    private Button orderBtn, refillBtn, buttonsBtn, sortKeyBtn, moveKeyBtn, hubKeyBtn;
+    private Button orderBtn, refillBtn, buttonsBtn, mouseBtn, sortKeyBtn, moveKeyBtn, dropKeyBtn, hubKeyBtn;
 
     public InvSortHub(Screen parent) {
         super(Component.literal("Inventory Sort"));
@@ -21,7 +21,7 @@ public class InvSortHub extends Screen {
     @Override
     protected void init() {
         int cx = this.width / 2;
-        int y = Math.max(4, (this.height - 170) / 2);
+        int y = Math.max(4, (this.height - 220) / 2);
 
         Button title = Button.builder(Component.literal("Inventory Sort"), b -> {})
                 .bounds(cx - 120, y, 240, 20).build();
@@ -43,15 +43,21 @@ public class InvSortHub extends Screen {
             Config.showButtons = !Config.showButtons; Config.save(); refresh();
         }).bounds(cx + 2, y + 50, 118, 20).build());
 
+        mouseBtn = addRenderableWidget(Button.builder(Component.empty(), b -> {
+            Config.mouseTweaks = !Config.mouseTweaks; Config.save(); refresh();
+        }).bounds(cx - 120, y + 74, 240, 20).build());
+
         sortKeyBtn = addRenderableWidget(Button.builder(Component.empty(), b -> startCapture(InvSortClient.sortKey))
-                .bounds(cx - 120, y + 74, 240, 20).build());
-        moveKeyBtn = addRenderableWidget(Button.builder(Component.empty(), b -> startCapture(InvSortClient.moveKey))
                 .bounds(cx - 120, y + 98, 240, 20).build());
-        hubKeyBtn = addRenderableWidget(Button.builder(Component.empty(), b -> startCapture(InvSortClient.hubKey))
+        moveKeyBtn = addRenderableWidget(Button.builder(Component.empty(), b -> startCapture(InvSortClient.moveKey))
                 .bounds(cx - 120, y + 122, 240, 20).build());
+        dropKeyBtn = addRenderableWidget(Button.builder(Component.empty(), b -> startCapture(InvSortClient.dropKey))
+                .bounds(cx - 120, y + 146, 240, 20).build());
+        hubKeyBtn = addRenderableWidget(Button.builder(Component.empty(), b -> startCapture(InvSortClient.hubKey))
+                .bounds(cx - 120, y + 170, 240, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose())
-                .bounds(cx - 120, y + 150, 240, 20).build());
+                .bounds(cx - 120, y + 198, 240, 20).build());
         refresh();
     }
 
@@ -64,8 +70,10 @@ public class InvSortHub extends Screen {
         orderBtn.setMessage(Component.literal("Sort order: " + Config.MODES[Config.sortMode]));
         refillBtn.setMessage(Component.literal("Auto-refill: " + (Config.autoRefill ? "ON" : "OFF")));
         buttonsBtn.setMessage(Component.literal("Buttons: " + (Config.showButtons ? "ON" : "OFF")));
+        mouseBtn.setMessage(Component.literal("Mouse tweaks (shift-drag, scroll): " + (Config.mouseTweaks ? "ON" : "OFF")));
         sortKeyBtn.setMessage(Component.literal(keyLabel("Sort key", InvSortClient.sortKey)));
-        moveKeyBtn.setMessage(Component.literal(keyLabel("Move matching key", InvSortClient.moveKey)));
+        moveKeyBtn.setMessage(Component.literal(keyLabel("Move key", InvSortClient.moveKey)));
+        dropKeyBtn.setMessage(Component.literal(keyLabel("Drop key", InvSortClient.dropKey)));
         hubKeyBtn.setMessage(Component.literal(keyLabel("Hub key", InvSortClient.hubKey)));
     }
 

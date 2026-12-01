@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -17,13 +18,15 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import org.lwjgl.glfw.GLFW;
 
 public class InvSortClient implements ClientModInitializer {
     private static final int BTN_W = 66, BTN_H = 16, BTN_STEP = 18;
 
-    static KeyMapping sortKey, moveKey, hubKey;
+    static KeyMapping sortKey, moveKey, dropKey, hubKey;
 
     @Override
     public void onInitializeClient() {
@@ -31,8 +34,11 @@ public class InvSortClient implements ClientModInitializer {
 
         sortKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.invsort.sort", InputConstants.KEY_R, KeyMapping.Category.INVENTORY));
+        // Same id as before, so an existing bind for it is kept.
         moveKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.invsort.move_matching", InputConstants.KEY_M, KeyMapping.Category.INVENTORY));
+        dropKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.invsort.drop", InputConstants.KEY_X, KeyMapping.Category.INVENTORY));
         hubKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.invsort.hub", InputConstants.KEY_K, KeyMapping.Category.INVENTORY));
 
@@ -62,18 +68,29 @@ public class InvSortClient implements ClientModInitializer {
             }
             buttons.add(button("Hub", () -> openHub(screen)));
 
-            // R sorts the open chest, or your inventory if there is no chest. M moves matching items.
+            MouseTweaks.reset();
+
+            // R sorts. Move key (M) and drop key (X) act on whichever side the mouse is over:
+            // plain = all except hotbar, Shift = hotbar too, Ctrl = only the item under the mouse.
             ScreenKeyboardEvents.afterKeyPress(screen).register((s, event) -> {
+                trackShift(event, true);
                 if (s.getFocused() instanceof EditBox) return;
                 if (sortKey.matches(event)) {
                     if (chest) InventorySorter.sortContainer(menu);
                     else InventorySorter.sortPlayerInventory(menu);
-                } else if (chest && moveKey.matches(event)) {
-                    InventorySorter.moveMatching(menu);
+                } else if (moveKey.matches(event)) {
+                    SmartMove.run(menu, cs.hoveredSlot, shift(event), ctrl(event), false);
+                } else if (dropKey.matches(event)) {
+                    SmartMove.run(menu, cs.hoveredSlot, shift(event), ctrl(event), true);
                 } else if (hubKey.matches(event)) {
                     openHub(screen);
                 }
             });
+            ScreenKeyboardEvents.afterKeyRelease(screen).register((s, event) -> trackShift(event, false));
+
+            // Mouse wheel over a slot moves one item (chest or shulker only).
+            ScreenMouseEvents.allowMouseScroll(screen).register((s, mouseX, mouseY, horizontal, vertical) ->
+                    !MouseTweaks.onScroll(client, cs, vertical));
 
             int[] last = {place(cs, buttons)};
             Screens.getWidgets(screen).addAll(buttons);
@@ -81,8 +98,17 @@ public class InvSortClient implements ClientModInitializer {
             ScreenEvents.afterTick(screen).register(s -> {
                 int pos = cs.leftPos * 4096 + cs.topPos;
                 if (pos != last[0]) last[0] = place(cs, buttons);
+                MouseTweaks.tick(client, cs);
             });
         });
+    }
+
+    private static boolean shift(KeyEvent e) { return (e.modifiers() & GLFW.GLFW_MOD_SHIFT) != 0; }
+
+    private static boolean ctrl(KeyEvent e) { return (e.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0; }
+
+    private static void trackShift(KeyEvent e, boolean down) {
+        if (e.key() == InputConstants.KEY_LSHIFT || e.key() == InputConstants.KEY_RSHIFT) MouseTweaks.setShift(down);
     }
 
     private static void openHub(Screen back) {
