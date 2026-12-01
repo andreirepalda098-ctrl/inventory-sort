@@ -3,7 +3,7 @@
   "id": "invsort",
   "version": "${version}",
   "name": "Inventory Sort",
-  "description": "Adds Sort buttons to your inventory and chests. Client-side only.",
+  "description": "Lightweight inventory management: sort buttons and key, sort by name, type or count, move matching items, put all, take all and auto-refill. Client-side only.",
   "authors": ["andreirepalda098-ctrl"],
   "license": "MIT",
   "environment": "client",

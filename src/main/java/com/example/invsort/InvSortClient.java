@@ -1,66 +1,100 @@
 package com.example.invsort;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
-import com.mojang.blaze3d.platform.InputConstants;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
-import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.components.EditBox;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 public class InvSortClient implements ClientModInitializer {
+    private static final int BTN_W = 66, BTN_H = 16, BTN_STEP = 18;
+
     @Override
     public void onInitializeClient() {
+        Config.load();
+
         KeyMapping sortKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.invsort.sort", InputConstants.KEY_R, KeyMapping.Category.INVENTORY));
+        KeyMapping moveKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.invsort.move_matching", InputConstants.KEY_M, KeyMapping.Category.INVENTORY));
+
+        ClientTickEvents.END_CLIENT_TICK.register(AutoRefill::tick);
 
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (!(screen instanceof AbstractContainerScreen<?> cs)) return;
             // The creative screen uses its own menu, so sorting cannot work there.
             if (screen instanceof CreativeModeInventoryScreen) return;
             AbstractContainerMenu menu = cs.getMenu();
+            boolean chest = InventorySorter.hasSortableContainer(menu);
 
             List<Button> buttons = new ArrayList<>();
-            if (InventorySorter.hasSortableContainer(menu)) {
-                buttons.add(Button.builder(
-                        Component.literal("Sort Chest"),
-                        b -> InventorySorter.sortContainer(menu))
-                        .bounds(0, 0, 60, 20).build());
+            if (chest) buttons.add(button("Sort Chest", () -> InventorySorter.sortContainer(menu)));
+            buttons.add(button("Sort Inv", () -> InventorySorter.sortPlayerInventory(menu)));
+            buttons.add(toggle(InvSortClient::modeText, Config::cycleSortMode));
+            if (chest) {
+                buttons.add(button("Move Match", () -> InventorySorter.moveMatching(menu)));
+                buttons.add(button("Put All", () -> InventorySorter.putAll(menu)));
+                buttons.add(button("Take All", () -> InventorySorter.takeAll(menu)));
             }
-            buttons.add(Button.builder(
-                    Component.literal("Sort Inv"),
-                    b -> InventorySorter.sortPlayerInventory(menu))
-                    .bounds(0, 0, 60, 20).build());
+            buttons.add(toggle(InvSortClient::refillText, () -> {
+                Config.autoRefill = !Config.autoRefill;
+                Config.save();
+            }));
 
-            // Sorts the open chest, or your inventory if there is no chest.
+            // R sorts the open chest, or your inventory if there is no chest. M moves matching items.
             ScreenKeyboardEvents.afterKeyPress(screen).register((s, event) -> {
-                if (!sortKey.matches(event) || s.getFocused() instanceof EditBox) return;
-                if (InventorySorter.hasSortableContainer(menu)) {
-                    InventorySorter.sortContainer(menu);
-                } else {
-                    InventorySorter.sortPlayerInventory(menu);
+                if (s.getFocused() instanceof EditBox) return;
+                if (sortKey.matches(event)) {
+                    if (chest) InventorySorter.sortContainer(menu);
+                    else InventorySorter.sortPlayerInventory(menu);
+                } else if (chest && moveKey.matches(event)) {
+                    InventorySorter.moveMatching(menu);
                 }
             });
 
-            place(cs, buttons);
+            int[] last = {place(cs, buttons), 0};
             Screens.getWidgets(screen).addAll(buttons);
-            // The panel moves when the recipe book is toggled, so follow it.
-            ScreenEvents.afterTick(screen).register(s -> place(cs, buttons));
+            // The panel moves when the recipe book is toggled, so follow it. One int compare per tick.
+            ScreenEvents.afterTick(screen).register(s -> {
+                int pos = cs.leftPos * 4096 + cs.topPos;
+                if (pos != last[0]) last[0] = place(cs, buttons);
+            });
         });
     }
 
-    /** Stacks the buttons just right of the panel, whatever its size. */
-    private static void place(AbstractContainerScreen<?> screen, List<Button> buttons) {
+    private static String modeText() { return "Sort: " + Config.MODES[Config.sortMode]; }
+
+    private static String refillText() { return "Refill: " + (Config.autoRefill ? "ON" : "OFF"); }
+
+    private static Button button(String label, Runnable action) {
+        return Button.builder(Component.literal(label), b -> action.run())
+                .bounds(0, 0, BTN_W, BTN_H).build();
+    }
+
+    /** A button whose label changes when clicked. */
+    private static Button toggle(java.util.function.Supplier<String> label, Runnable action) {
+        return Button.builder(Component.literal(label.get()), b -> {
+            action.run();
+            b.setMessage(Component.literal(label.get()));
+        }).bounds(0, 0, BTN_W, BTN_H).build();
+    }
+
+    /** Stacks the buttons just right of the panel, whatever its size. Returns the position it used. */
+    private static int place(AbstractContainerScreen<?> screen, List<Button> buttons) {
         for (int i = 0; i < buttons.size(); i++) {
-            buttons.get(i).setPosition(screen.leftPos + screen.imageWidth + 4, screen.topPos + i * 24);
+            buttons.get(i).setPosition(screen.leftPos + screen.imageWidth + 4, screen.topPos + i * BTN_STEP);
         }
+        return screen.leftPos * 4096 + screen.topPos;
     }
 }

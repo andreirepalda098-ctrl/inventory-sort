@@ -1,3 +1,4 @@
 {
-  "key.invsort.sort": "Sort inventory or chest"
+  "key.invsort.sort": "Sort inventory or chest",
+  "key.invsort.move_matching": "Move matching items to chest"
 }
