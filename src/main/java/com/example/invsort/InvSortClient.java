@@ -22,13 +22,13 @@ public class InvSortClient implements ClientModInitializer {
             int y = (height - imageHeight) / 2;
 
             if (InventorySorter.hasSortableContainer(menu)) {
-                Screens.getButtons(screen).add(Button.builder(
+                Screens.getWidgets(screen).add(Button.builder(
                         Component.literal("Sort Chest"),
                         b -> InventorySorter.sortContainer(menu))
                         .bounds(x, y, 60, 20).build());
                 y += 24;
             }
-            Screens.getButtons(screen).add(Button.builder(
+            Screens.getWidgets(screen).add(Button.builder(
                     Component.literal("Sort Inv"),
                     b -> InventorySorter.sortPlayerInventory(menu))
                     .bounds(x, y, 60, 20).build());
