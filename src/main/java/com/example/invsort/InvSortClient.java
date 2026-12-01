@@ -20,8 +20,7 @@ public class InvSortClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         KeyMapping sortKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.invsort.sort", InputConstants.Type.KEYSYM, InputConstants.KEY_R,
-                KeyMapping.Category.INVENTORY));
+                "key.invsort.sort", InputConstants.KEY_R, KeyMapping.Category.INVENTORY));
 
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (!(screen instanceof AbstractContainerScreen<?> cs)) return;
