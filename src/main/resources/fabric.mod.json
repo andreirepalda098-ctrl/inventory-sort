@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "invsort",
+  "version": "${version}",
+  "name": "Inventory Sort",
+  "description": "Adds Sort buttons to your inventory and chests. Client-side only.",
+  "authors": ["You"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["com.example.invsort.InvSortClient"] },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
