@@ -19,7 +19,7 @@ final class AutoRefill {
 
     static void tick(Minecraft mc) {
         LocalPlayer p = mc.player;
-        if (!Config.autoRefill || p == null || mc.gameMode == null || mc.screen != null) {
+        if (!Config.autoRefill || p == null || mc.gameMode == null || !mc.mouseHandler.isMouseGrabbed()) {
             prevItem = null;
             return;
         }
