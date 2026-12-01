@@ -4,9 +4,10 @@
   "version": "${version}",
   "name": "Inventory Sort",
   "description": "Adds Sort buttons to your inventory and chests. Client-side only.",
-  "authors": ["You"],
+  "authors": ["andreirepalda098-ctrl"],
   "license": "MIT",
   "environment": "client",
+  "accessWidener": "invsort.classtweaker",
   "entrypoints": { "client": ["com.example.invsort.InvSortClient"] },
   "depends": {
     "fabricloader": ">=0.19.5",

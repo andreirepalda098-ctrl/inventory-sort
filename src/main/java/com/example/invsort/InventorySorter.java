@@ -3,6 +3,7 @@ package com.example.invsort;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -48,6 +49,9 @@ public final class InventorySorter {
         if (mc.player == null || mc.gameMode == null) return;
         if (menu != mc.player.containerMenu) return;
         if (!menu.getCarried().isEmpty()) return; // don't sort while holding an item
+
+        // Left-clicking with or onto a bundle moves items into it, so leave bundles where they are.
+        slots.removeIf(s -> s.getItem().has(DataComponents.BUNDLE_CONTENTS));
 
         // Phase 1: merge partial stacks toward the front.
         for (int i = 0; i < slots.size(); i++) {
