@@ -3,6 +3,7 @@ package com.example.invsort;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -10,8 +11,10 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.network.chat.Component;
@@ -20,16 +23,24 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 public class InvSortClient implements ClientModInitializer {
     private static final int BTN_W = 66, BTN_H = 16, BTN_STEP = 18;
 
+    static KeyMapping sortKey, moveKey, hubKey;
+
     @Override
     public void onInitializeClient() {
         Config.load();
 
-        KeyMapping sortKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+        sortKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.invsort.sort", InputConstants.KEY_R, KeyMapping.Category.INVENTORY));
-        KeyMapping moveKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+        moveKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.invsort.move_matching", InputConstants.KEY_M, KeyMapping.Category.INVENTORY));
+        hubKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.invsort.hub", InputConstants.KEY_K, KeyMapping.Category.INVENTORY));
 
         ClientTickEvents.END_CLIENT_TICK.register(AutoRefill::tick);
+        // In game (no screen open) the hub key opens the hub. Inside inventories it is handled below.
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            while (hubKey.consumeClick()) mc.setScreenAndShow(new InvSortHub(null));
+        });
 
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (!(screen instanceof AbstractContainerScreen<?> cs)) return;
@@ -39,18 +50,17 @@ public class InvSortClient implements ClientModInitializer {
             boolean chest = InventorySorter.hasSortableContainer(menu);
 
             List<Button> buttons = new ArrayList<>();
-            if (chest) buttons.add(button("Sort Chest", () -> InventorySorter.sortContainer(menu)));
-            buttons.add(button("Sort Inv", () -> InventorySorter.sortPlayerInventory(menu)));
-            buttons.add(toggle(InvSortClient::modeText, Config::cycleSortMode));
-            if (chest) {
-                buttons.add(button("Move Match", () -> InventorySorter.moveMatching(menu)));
-                buttons.add(button("Put All", () -> InventorySorter.putAll(menu)));
-                buttons.add(button("Take All", () -> InventorySorter.takeAll(menu)));
+            if (Config.showButtons) {
+                if (chest) buttons.add(button("Sort Chest", () -> InventorySorter.sortContainer(menu)));
+                buttons.add(button("Sort Inv", () -> InventorySorter.sortPlayerInventory(menu)));
+                buttons.add(toggle(InvSortClient::modeText, Config::cycleSortMode));
+                if (chest) {
+                    buttons.add(button("Move Match", () -> InventorySorter.moveMatching(menu)));
+                    buttons.add(button("Put All", () -> InventorySorter.putAll(menu)));
+                    buttons.add(button("Take All", () -> InventorySorter.takeAll(menu)));
+                }
             }
-            buttons.add(toggle(InvSortClient::refillText, () -> {
-                Config.autoRefill = !Config.autoRefill;
-                Config.save();
-            }));
+            buttons.add(button("Hub", () -> openHub(screen)));
 
             // R sorts the open chest, or your inventory if there is no chest. M moves matching items.
             ScreenKeyboardEvents.afterKeyPress(screen).register((s, event) -> {
@@ -60,10 +70,12 @@ public class InvSortClient implements ClientModInitializer {
                     else InventorySorter.sortPlayerInventory(menu);
                 } else if (chest && moveKey.matches(event)) {
                     InventorySorter.moveMatching(menu);
+                } else if (hubKey.matches(event)) {
+                    openHub(screen);
                 }
             });
 
-            int[] last = {place(cs, buttons), 0};
+            int[] last = {place(cs, buttons)};
             Screens.getWidgets(screen).addAll(buttons);
             // The panel moves when the recipe book is toggled, so follow it. One int compare per tick.
             ScreenEvents.afterTick(screen).register(s -> {
@@ -73,9 +85,11 @@ public class InvSortClient implements ClientModInitializer {
         });
     }
 
-    private static String modeText() { return "Sort: " + Config.MODES[Config.sortMode]; }
+    private static void openHub(Screen back) {
+        Minecraft.getInstance().setScreenAndShow(new InvSortHub(back));
+    }
 
-    private static String refillText() { return "Refill: " + (Config.autoRefill ? "ON" : "OFF"); }
+    private static String modeText() { return "Sort: " + Config.MODES[Config.sortMode]; }
 
     private static Button button(String label, Runnable action) {
         return Button.builder(Component.literal(label), b -> action.run())
@@ -83,7 +97,7 @@ public class InvSortClient implements ClientModInitializer {
     }
 
     /** A button whose label changes when clicked. */
-    private static Button toggle(java.util.function.Supplier<String> label, Runnable action) {
+    private static Button toggle(Supplier<String> label, Runnable action) {
         return Button.builder(Component.literal(label.get()), b -> {
             action.run();
             b.setMessage(Component.literal(label.get()));

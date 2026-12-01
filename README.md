@@ -13,10 +13,21 @@ Open your inventory or a chest, barrel, ender chest or shulker box and use the b
 | Move Match | M | Moves every stack in your inventory whose item is already in the container |
 | Put All | | Moves your whole main inventory into the container |
 | Take All | | Moves everything in the container into your inventory |
-| Refill: ON / OFF | | When the stack in your selected hotbar slot runs out (or a tool breaks), pulls the same item from your inventory |
+| Hub | K | Opens the settings hub described below |
+| Auto-refill (in the hub) | | When the stack in your selected hotbar slot runs out (or a tool breaks), pulls the same item from your inventory |
 
 The hotbar and bundles are never moved by sorting or Put All. No buttons in the creative inventory.
-Binds can be changed under Controls. Settings (sort order, auto-refill) are saved in `config/invsort.properties`.
+## Hub
+
+Press **K** (in game or inside an inventory) or click the **Hub** button beside the panel. The hub has:
+
+- Sort order (Name / Type / Count)
+- **Sort inventory now**
+- Auto-refill ON/OFF
+- Buttons ON/OFF: hides the buttons beside inventories (only the small Hub button stays). The keys still work
+- Click-to-rebind for the sort key, the move matching key and the hub key
+
+Binds also show up under Controls, in the Inventory category. Settings are saved in `config/invsort.properties`.
 
 Everything uses normal click packets, so it works on servers the same as clicking by hand.
 Some servers do not allow automated clicking, so check the rules first.

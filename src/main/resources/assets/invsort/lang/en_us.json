@@ -1,4 +1,5 @@
 {
   "key.invsort.sort": "Sort inventory or chest",
-  "key.invsort.move_matching": "Move matching items to chest"
+  "key.invsort.move_matching": "Move matching items to chest",
+  "key.invsort.hub": "Open Inventory Sort hub"
 }
