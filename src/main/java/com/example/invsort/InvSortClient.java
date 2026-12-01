@@ -21,10 +21,12 @@ import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import org.lwjgl.glfw.GLFW;
 
 public class InvSortClient implements ClientModInitializer {
     private static final int BTN_W = 66, BTN_H = 16, BTN_STEP = 18;
+
+    // GLFW modifier bits (same values as GLFW_MOD_SHIFT / GLFW_MOD_CONTROL); avoids a compile-time LWJGL dependency.
+    private static final int MOD_SHIFT = 0x0001, MOD_CONTROL = 0x0002;
 
     static KeyMapping sortKey, moveKey, dropKey, hubKey;
 
@@ -103,9 +105,9 @@ public class InvSortClient implements ClientModInitializer {
         });
     }
 
-    private static boolean shift(KeyEvent e) { return (e.modifiers() & GLFW.GLFW_MOD_SHIFT) != 0; }
+    private static boolean shift(KeyEvent e) { return (e.modifiers() & MOD_SHIFT) != 0; }
 
-    private static boolean ctrl(KeyEvent e) { return (e.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0; }
+    private static boolean ctrl(KeyEvent e) { return (e.modifiers() & MOD_CONTROL) != 0; }
 
     private static void trackShift(KeyEvent e, boolean down) {
         if (e.key() == InputConstants.KEY_LSHIFT || e.key() == InputConstants.KEY_RSHIFT) MouseTweaks.setShift(down);
