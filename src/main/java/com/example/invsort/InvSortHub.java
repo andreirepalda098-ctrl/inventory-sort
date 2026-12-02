@@ -70,7 +70,7 @@ public class InvSortHub extends Screen {
         orderBtn.setMessage(Component.literal("Sort order: " + Config.MODES[Config.sortMode]));
         refillBtn.setMessage(Component.literal("Auto-refill: " + (Config.autoRefill ? "ON" : "OFF")));
         buttonsBtn.setMessage(Component.literal("Buttons: " + (Config.showButtons ? "ON" : "OFF")));
-        mouseBtn.setMessage(Component.literal("Mouse tweaks (shift-drag, scroll): " + (Config.mouseTweaks ? "ON" : "OFF")));
+        mouseBtn.setMessage(Component.literal("Mouse tweaks (shift-drag): " + (Config.mouseTweaks ? "ON" : "OFF")));
         sortKeyBtn.setMessage(Component.literal(keyLabel("Sort key", InvSortClient.sortKey)));
         moveKeyBtn.setMessage(Component.literal(keyLabel("Move key", InvSortClient.moveKey)));
         dropKeyBtn.setMessage(Component.literal(keyLabel("Drop key", InvSortClient.dropKey)));

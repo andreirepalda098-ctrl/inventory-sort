@@ -9,7 +9,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -90,10 +89,6 @@ public class InvSortClient implements ClientModInitializer {
             });
             ScreenKeyboardEvents.afterKeyRelease(screen).register((s, event) -> trackShift(event, false));
 
-            // Mouse wheel over a slot moves one item (chest or shulker only).
-            ScreenMouseEvents.allowMouseScroll(screen).register((s, mouseX, mouseY, horizontal, vertical) ->
-                    !MouseTweaks.onScroll(client, cs, vertical));
-
             int[] last = {place(cs, buttons)};
             Screens.getWidgets(screen).addAll(buttons);
             // The panel moves when the recipe book is toggled, so follow it. One int compare per tick.
@@ -105,9 +100,9 @@ public class InvSortClient implements ClientModInitializer {
         });
     }
 
-    private static boolean shift(KeyEvent e) { return (e.modifiers() & MOD_SHIFT) != 0; }
+    private static boolean shift(KeyEvent e) { return (e.modifiers() & MOD_SHIFT) != 0 || Keys.shift(); }
 
-    private static boolean ctrl(KeyEvent e) { return (e.modifiers() & MOD_CONTROL) != 0; }
+    private static boolean ctrl(KeyEvent e) { return (e.modifiers() & MOD_CONTROL) != 0 || Keys.ctrl(); }
 
     private static void trackShift(KeyEvent e, boolean down) {
         if (e.key() == InputConstants.KEY_LSHIFT || e.key() == InputConstants.KEY_RSHIFT) MouseTweaks.setShift(down);
